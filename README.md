@@ -1,29 +1,30 @@
-# 🐍 SlytherDesk v0.2
+# 🐍 SlytherDesk Production v0.4
 
-Dockerized Flask ITSM / Ticket System MVP.
-
-## Features
-- Login / Logout
-- Admin, Technician, User roles
-- Dashboard
-- Ticket creation
-- Ticket assignment
-- Ticket comments
-- Internal notes
-- Search and filters
-- User management
-- Enable / disable users
-- Password reset
-- Audit log
+Enterprise ITSM / operations platform MVP.
 
 ## Run
+
 ```bash
 docker compose up -d --build
 ```
 
-Open: `http://SERVER-IP:8085`
+Open:
 
-## Demo users
+```text
+http://SERVER-IP:8085
+```
+
+## Demo Users
+
 - admin / admin123
-- tech / tech123
-- user / user123
+- agent / agent123
+- requester / user123
+
+Legacy users from previous versions may still exist if you keep the same SQLite volume.
+
+## v0.4 highlights
+
+- Professional request numbering: `SD-YYYY-000001`
+- Business-neutral language: requests, services, locations, assets, agents
+- SQLite-safe automatic migration for `ticket_number`
+- No hardcoded Docker `container_name`

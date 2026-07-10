@@ -1,1 +1,16 @@
-{% extends "base.html" %}{% block title %}New Ticket{% endblock %}{% block content %}<section class="panel narrow"><form method="post"><label>Title</label><input name="title" required><label>Description</label><textarea name="description" required></textarea><div class="grid"><div><label>Priority</label><select name="priority"><option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option></select></div><div><label>Category</label><input name="category" value="General"></div></div><label>Store</label><input name="store" placeholder="Sinsay Demo Store"><label>Asset</label><input name="asset" placeholder="POS01 / Fiscal Printer"><button>Create Ticket</button></form></section>{% endblock %}
+{% extends "base.html" %}
+{% block title %}New Request{% endblock %}
+{% block content %}
+<section class="hero"><h1>New Request</h1><p>Create a service request or incident for any business environment.</p></section>
+<section class="panel">
+<form method="post" class="grid2">
+    <div><label>Title</label><input name="title" required placeholder="Example: User cannot access email"></div>
+    <div><label>Priority</label><select name="priority"><option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option></select></div>
+    <div><label>Service</label><input name="category" placeholder="Email / Network / ERP / Endpoint"></div>
+    <div><label>Location</label><input name="store" placeholder="HQ / Branch / Warehouse / Remote"></div>
+    <div><label>Asset</label><input name="asset" placeholder="Laptop / Printer / Account / Router / Cloud service"></div>
+    <div class="full"><label>Description</label><textarea name="description" required placeholder="Describe the issue, impact and any troubleshooting already performed."></textarea></div>
+    <div class="form-action"><button>Create Request</button></div>
+</form>
+</section>
+{% endblock %}

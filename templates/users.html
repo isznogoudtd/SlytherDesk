@@ -1,1 +1,38 @@
-{% extends "base.html" %}{% block title %}User Management{% endblock %}{% block content %}<section class="panel"><h2>Create User</h2><form method="post" class="grid3"><div><label>Username</label><input name="username" required></div><div><label>Full Name</label><input name="full_name" required></div><div><label>Email</label><input name="email"></div><div><label>Role</label><select name="role"><option>user</option><option>technician</option><option>admin</option></select></div><div><label>Password</label><input name="password" type="password" required></div><button>Create</button></form></section><section class="panel"><h2>Users</h2><table><tr><th>ID</th><th>Username</th><th>Name</th><th>Email</th><th>Role</th><th>Active</th><th>Actions</th></tr>{% for u in users %}<tr><td>{{ u.id }}</td><td>{{ u.username }}</td><td>{{ u.full_name }}</td><td>{{ u.email }}</td><td><span class="badge">{{ u.role }}</span></td><td>{{ 'Yes' if u.is_active else 'No' }}</td><td><form method="post" action="/admin/users/{{ u.id }}/toggle" class="inline"><button>{{ 'Disable' if u.is_active else 'Enable' }}</button></form><form method="post" action="/admin/users/{{ u.id }}/password" class="inline"><input name="password" placeholder="new password"><button>Reset</button></form></td></tr>{% endfor %}</table></section>{% endblock %}
+{% extends "base.html" %}
+{% block title %}User Management{% endblock %}
+{% block content %}
+<section class="hero"><h1>User Management</h1><p>Create, edit, disable and manage SlytherDesk accounts.</p></section>
+<section class="panel">
+    <h2>Create User</h2>
+    <form method="post" class="grid3">
+        <div><label>Username</label><input name="username" required></div>
+        <div><label>Full Name</label><input name="full_name" required></div>
+        <div><label>Email</label><input name="email"></div>
+        <div><label>Role</label><select name="role">{% for r in ROLES %}<option value="{{ r }}">{{ r }}</option>{% endfor %}</select></div>
+        <div><label>Password</label><input name="password" type="password" required></div>
+        <div class="form-action"><button>Create User</button></div>
+    </form>
+</section>
+<section class="panel">
+    <h2>Users</h2>
+    <form method="get" class="filters">
+        <input name="q" value="{{ q }}" placeholder="Search user...">
+        <select name="role"><option value="">All Roles</option>{% for r in ROLES %}<option value="{{ r }}" {% if role==r %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+        <button>Filter</button>
+    </form>
+    <table>
+        <tr><th>ID</th><th>Username</th><th>Name</th><th>Email</th><th>Role</th><th>Active</th><th>Last Login</th><th>Actions</th></tr>
+        {% for u in users %}
+        <tr>
+            <td>{{ u.id }}</td><td>{{ u.username }}</td><td>{{ u.full_name }}</td><td>{{ u.email }}</td><td><span class="badge">{{ u.role }}</span></td><td>{{ 'Yes' if u.is_active else 'No' }}</td><td>{{ u.last_login.strftime('%Y-%m-%d %H:%M') if u.last_login else '-' }}</td>
+            <td class="actions">
+                <a class="btn ghost" href="/admin/users/{{ u.id }}/edit">Edit</a>
+                <form method="post" action="/admin/users/{{ u.id }}/toggle" class="inline"><button>{{ 'Disable' if u.is_active else 'Enable' }}</button></form>
+                <form method="post" action="/admin/users/{{ u.id }}/password" class="inline"><input name="password" placeholder="new password"><button>Reset</button></form>
+                <form method="post" action="/admin/users/{{ u.id }}/delete" class="inline" onsubmit="return confirm('Delete user?')"><button class="danger-btn">Delete</button></form>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</section>
+{% endblock %}

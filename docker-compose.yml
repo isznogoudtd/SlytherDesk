@@ -1,13 +1,11 @@
 services:
   slytherdesk:
     build: .
-    container_name: slytherdesk
     restart: unless-stopped
     ports:
       - "8085:5000"
     volumes:
-      - slytherdesk_data:/app/instance
-      - slytherdesk_uploads:/app/uploads
-volumes:
-  slytherdesk_data:
-  slytherdesk_uploads:
+      - ./instance:/app/instance
+      - ./uploads:/app/uploads
+    environment:
+      SECRET_KEY: "change-this-production-secret"

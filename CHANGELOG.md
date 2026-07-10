@@ -1,11 +1,13 @@
-# Changelog
+# CHANGELOG
 
-## v0.2
-- Added comments and internal notes
-- Added audit log
-- Added search and filters
-- Improved dashboard and UI
-- Improved Docker volumes for DB/uploads
+## v0.4.0
 
-## v0.1
-- Initial MVP
+- Added professional ticket/request numbering: `SD-YYYY-000001`.
+- Added startup migration for existing SQLite databases.
+- Updated dashboard and ticket detail templates to show request number.
+- Replaced retail-specific UI labels with business-neutral terminology.
+- Removed hardcoded Docker container name.
+
+## v0.3.0
+
+- Added user edit, filters, audit and improved UI.

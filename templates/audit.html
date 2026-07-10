@@ -1,1 +1,8 @@
-{% extends "base.html" %}{% block title %}Audit Log{% endblock %}{% block content %}<section class="panel"><h2>Last 100 Events</h2><table><tr><th>Time</th><th>User</th><th>Action</th><th>Entity</th></tr>{% for l in logs %}<tr><td>{{ l.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td><td>{{ users.get(l.user_id).username if l.user_id and users.get(l.user_id) else 'system' }}</td><td>{{ l.action }}</td><td>{{ l.entity }} #{{ l.entity_id or '' }}</td></tr>{% endfor %}</table></section>{% endblock %}
+{% extends "base.html" %}
+{% block title %}Audit Log{% endblock %}
+{% block content %}
+<section class="hero"><h1>Audit Log</h1><p>Latest system activity.</p></section>
+<section class="panel">
+<table><tr><th>Date</th><th>User</th><th>Action</th><th>Entity</th></tr>{% for l in logs %}<tr><td>{{ l.created_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ users[l.user_id].username if l.user_id in users else 'system' }}</td><td>{{ l.action }}</td><td>{{ l.entity }} #{{ l.entity_id or '' }}</td></tr>{% endfor %}</table>
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Edit User{% endblock %}
+{% block content %}
+<section class="hero"><h1>Edit User</h1><p>{{ target.username }}</p></section>
+<section class="panel narrow">
+    <form method="post">
+        <label>Full Name</label><input name="full_name" value="{{ target.full_name }}" required>
+        <label>Email</label><input name="email" value="{{ target.email }}">
+        <label>Role</label><select name="role">{% for r in ROLES %}<option value="{{ r }}" {% if target.role==r %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+        <label class="check"><input type="checkbox" name="is_active" {% if target.is_active %}checked{% endif %}> Active</label>
+        <button>Save Changes</button>
+        <a class="btn ghost" href="/admin/users">Cancel</a>
+    </form>
+</section>
+{% endblock %}
