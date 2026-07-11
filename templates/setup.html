@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Initialize SlytherDesk</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="login-page">
+<div class="login-card setup-card">
+    <div class="login-beta">FIRST RUN · {{ APP_BUILD }}</div>
+    <h1>🐍 Create First Administrator</h1>
+    <p>This installation has no users yet. Create the first administrator to initialize SlytherDesk.</p>
+    <div class="beta-login-copy">No default usernames or passwords are created. This account will have full administrative access.</div>
+    {% with messages = get_flashed_messages() %}{% if messages %}<div class="alert">{{ messages[0] }}</div>{% endif %}{% endwith %}
+    <form method="post">
+        <label>Username</label>
+        <input name="username" minlength="3" required autofocus autocomplete="username">
+        <label>Full name</label>
+        <input name="full_name" required autocomplete="name">
+        <label>Email <span class="muted">(optional)</span></label>
+        <input name="email" type="email" autocomplete="email">
+        <label>Password</label>
+        <input name="password" type="password" minlength="12" required autocomplete="new-password">
+        <div class="password-hint">Minimum 12 characters.</div>
+        <label>Confirm password</label>
+        <input name="confirm_password" type="password" minlength="12" required autocomplete="new-password">
+        <button>Create Administrator &amp; Initialize</button>
+    </form>
+    <div class="demo">{{ APP_VERSION }} · {{ APP_BUILD }}<br>© 2026 Omega IT Systems</div>
+</div>
+</body>
+</html>

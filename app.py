@@ -1,5 +1,7 @@
 from datetime import datetime
 import os
+from pathlib import Path
+import secrets
 
 from flask import Flask, flash, redirect, render_template, request, url_for
 from flask_login import LoginManager, current_user, login_required, login_user, logout_user
@@ -17,8 +19,28 @@ AGENT_ROLES = ["admin", "it_manager", "technician"]
 TICKET_STATUSES = ["New", "Open", "In Progress", "Pending User", "Pending Vendor", "Resolved", "Closed"]
 TICKET_PRIORITIES = ["Low", "Medium", "High", "Critical"]
 
+def load_secret_key():
+    env_key = os.getenv("SECRET_KEY", "").strip()
+    if env_key:
+        return env_key
+
+    instance_dir = Path(__file__).resolve().parent / "instance"
+    instance_dir.mkdir(parents=True, exist_ok=True)
+    secret_file = instance_dir / ".secret_key"
+    if secret_file.exists():
+        return secret_file.read_text(encoding="utf-8").strip()
+
+    key = secrets.token_hex(64)
+    secret_file.write_text(key, encoding="utf-8")
+    try:
+        secret_file.chmod(0o600)
+    except OSError:
+        pass
+    return key
+
+
 app = Flask(__name__)
-app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "slytherdesk-v05-secret")
+app.config["SECRET_KEY"] = load_secret_key()
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///slytherdesk.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
@@ -107,40 +129,9 @@ def ensure_schema():
     db.create_all()  # Creates the new ticket_event table.
 
 
-def seed():
+def initialize_database():
     db.create_all()
     ensure_schema()
-
-    if not User.query.filter_by(username="admin").first():
-        users = [
-            User(username="admin", full_name="System Administrator", email="admin@slytherdesk.local", role="admin", password_hash=generate_password_hash("admin123")),
-            User(username="agent", full_name="Demo Support Agent", email="agent@slytherdesk.local", role="technician", password_hash=generate_password_hash("agent123")),
-            User(username="requester", full_name="Demo Requester", email="requester@slytherdesk.local", role="user", password_hash=generate_password_hash("user123")),
-        ]
-        db.session.add_all(users)
-        db.session.commit()
-
-    if Ticket.query.count() == 0:
-        admin = User.query.filter_by(username="admin").first()
-        agent = User.query.filter_by(username="agent").first() or User.query.filter_by(username="tech").first()
-        ticket = Ticket(
-            title="Microsoft 365 mailbox access issue",
-            description="Requester cannot access mailbox after password reset. Business email service is affected.",
-            status="Open",
-            priority="High",
-            category="Email / Collaboration",
-            store="Headquarters Athens",
-            asset="Microsoft 365 Account",
-            created_by=admin.id,
-            assigned_to=agent.id if agent else None,
-        )
-        db.session.add(ticket)
-        db.session.commit()
-        assign_ticket_number(ticket)
-        db.session.add(TicketComment(ticket_id=ticket.id, user_id=admin.id, body="Initial enterprise demo incident created for presentation.", is_internal=False))
-        add_event(ticket, "created", f"Request {ticket.display_number} was created.", user_id=admin.id)
-        db.session.add(AuditLog(user_id=admin.id, action=f"Created demo ticket {ticket.display_number}", entity="ticket", entity_id=ticket.id))
-        db.session.commit()
 
     for ticket in Ticket.query.all():
         if not ticket.ticket_number:
@@ -153,7 +144,59 @@ def seed():
 
 
 with app.app_context():
-    seed()
+    initialize_database()
+
+
+@app.before_request
+def require_initial_setup():
+    if request.endpoint in {"setup", "health", "static"}:
+        return None
+    if User.query.count() == 0:
+        return redirect(url_for("setup"))
+    return None
+
+
+@app.route("/setup", methods=["GET", "POST"])
+def setup():
+    if User.query.count() > 0:
+        return redirect(url_for("dashboard") if current_user.is_authenticated else url_for("login"))
+
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        full_name = request.form.get("full_name", "").strip()
+        email = request.form.get("email", "").strip()
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        if len(username) < 3 or not full_name:
+            flash("Username must be at least 3 characters and full name is required.")
+            return redirect(url_for("setup"))
+        if len(password) < 12:
+            flash("Administrator password must be at least 12 characters.")
+            return redirect(url_for("setup"))
+        if password != confirm_password:
+            flash("Passwords do not match.")
+            return redirect(url_for("setup"))
+        if User.query.count() > 0:
+            return redirect(url_for("login"))
+
+        admin = User(
+            username=username,
+            full_name=full_name,
+            email=email,
+            role="admin",
+            password_hash=generate_password_hash(password),
+            is_active=True,
+        )
+        db.session.add(admin)
+        db.session.commit()
+        db.session.add(AuditLog(user_id=admin.id, action="Created initial administrator", entity="user", entity_id=admin.id))
+        db.session.commit()
+        login_user(admin)
+        flash("Initial administrator created. Welcome to SlytherDesk Public Beta.")
+        return redirect(url_for("dashboard"))
+
+    return render_template("setup.html")
 
 
 @app.route("/")

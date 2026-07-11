@@ -1,5 +1,14 @@
 # Changelog
 
+## PB-001 Security Refresh
+
+- Removed all default demo users and known default passwords.
+- Added secure first-run Create First Administrator workflow.
+- Added 12-character minimum password requirement for the initial administrator.
+- Removed the hardcoded Flask secret fallback and Docker Compose default secret.
+- Added persistent random secret generation in `instance/.secret_key` when `SECRET_KEY` is not externally supplied.
+- Removed automatic demo ticket creation on clean installations.
+
 ## PB-001 - SlytherDesk 0.5 Public Beta
 
 - Public Beta branding and build identity.

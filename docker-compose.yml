@@ -3,9 +3,7 @@ services:
     build: .
     restart: unless-stopped
     ports:
-      - "8086:5000"
+      - "8085:5000"
     volumes:
       - ./instance:/app/instance
       - ./uploads:/app/uploads
-    environment:
-      SECRET_KEY: "change-this-production-secret"
