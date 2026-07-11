@@ -1,13 +1,26 @@
-# CHANGELOG
+# Changelog
 
-## v0.4.0
+## PB-001 - SlytherDesk 0.5 Public Beta
 
-- Added professional ticket/request numbering: `SD-YYYY-000001`.
-- Added startup migration for existing SQLite databases.
-- Updated dashboard and ticket detail templates to show request number.
-- Replaced retail-specific UI labels with business-neutral terminology.
-- Removed hardcoded Docker container name.
+- Public Beta branding and build identity.
+- In-product Feedback Center for bugs, feature requests, UX friction and performance feedback.
+- Admin feedback review statuses: New, Reviewed, Planned and Closed.
+- What's New page.
+- About page.
+- Public Beta banner and direct feedback navigation.
+- Health endpoint now exposes Public Beta build information.
 
-## v0.3.0
+# Changelog
 
-- Added user edit, filters, audit and improved UI.
+## 0.5.0 - Ticket Lifecycle
+
+- Added configurable enterprise ticket statuses: New, Open, In Progress, Pending User, Pending Vendor, Resolved and Closed.
+- Added mandatory resolution when closing a request.
+- Added root-cause documentation and automatic closed timestamp.
+- Added read-only closed archive for requesters and agents.
+- Added administrator-only reopen action.
+- Added persistent activity timeline and protected internal notes.
+- Added automatic resolution-duration calculation.
+- Improved ticket detail view and clickable workspace metrics.
+- Added SQLite-safe automatic schema upgrades from v0.4.
+- Added `/health` endpoint.

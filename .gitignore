@@ -1,6 +1,11 @@
 __pycache__/
-*.pyc
-instance/
-uploads/
-*.db
+*.py[cod]
+*.log
 .env
+instance/*
+!instance/.gitkeep
+uploads/*
+!uploads/.gitkeep
+.vscode/
+.idea/
+.DS_Store

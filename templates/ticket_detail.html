@@ -1,58 +1,128 @@
 {% extends "base.html" %}
 {% block title %}{{ ticket.display_number }}{% endblock %}
 {% block content %}
-<section class="hero">
-    <h1><span class="ticket-no">{{ ticket.display_number }}</span> {{ ticket.title }}</h1>
-    <p>{{ ticket.category }} · {{ ticket.store }} · {{ ticket.asset }}</p>
-</section>
-
-<section class="panel">
-    <p class="description">{{ ticket.description }}</p>
-    <div class="meta">
-        <span>Status: <b>{{ ticket.status }}</b></span>
-        <span>Priority: <b>{{ ticket.priority }}</b></span>
-        <span>Service: <b>{{ ticket.category }}</b></span>
-        <span>Location: <b>{{ ticket.store }}</b></span>
-        <span>Asset: <b>{{ ticket.asset or 'None' }}</b></span>
-        <span>Assigned Agent: <b>{{ users[ticket.assigned_to].full_name if ticket.assigned_to in users else 'Unassigned' }}</b></span>
-        <span>Created: <b>{{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}</b></span>
-        <span>Updated: <b>{{ ticket.updated_at.strftime('%Y-%m-%d %H:%M') }}</b></span>
+<section class="ticket-header">
+    <div>
+        <div class="eyebrow">Service Request</div>
+        <h1><span class="ticket-no">{{ ticket.display_number }}</span> {{ ticket.title }}</h1>
+        <p>{{ ticket.category }} · {{ ticket.store or 'No location' }} · {{ ticket.asset or 'No asset' }}</p>
+    </div>
+    <div class="header-badges">
+        <span class="badge status-{{ ticket.status|lower|replace(' ', '-') }}">{{ ticket.status }}</span>
+        <span class="badge priority priority-{{ ticket.priority|lower }}">{{ ticket.priority }}</span>
     </div>
 </section>
 
-{% if current_user.role in ['admin','it_manager','technician'] %}
-<section class="panel">
-    <h2>Update Request</h2>
-    <form method="post" action="/tickets/{{ ticket.id }}/update" class="grid3">
-        <div><label>Status</label><select name="status">{% for s in ['Open','In Progress','Waiting Customer','Resolved','Closed'] %}<option {% if ticket.status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
-        <div><label>Priority</label><select name="priority">{% for p in ['Low','Medium','High','Critical'] %}<option {% if ticket.priority==p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
-        {% if current_user.role in ['admin','it_manager'] %}
-        <div><label>Assign Agent</label><select name="assigned_to"><option value="">Unassigned</option>{% for tech in technicians %}<option value="{{ tech.id }}" {% if ticket.assigned_to==tech.id %}selected{% endif %}>{{ tech.full_name }}</option>{% endfor %}</select></div>
-        {% else %}
-        <input type="hidden" name="assigned_to" value="{{ ticket.assigned_to or '' }}">
-        {% endif %}
-        <div class="form-action"><button>Save</button></div>
-    </form>
-</section>
+{% if read_only %}
+<div class="notice locked">🔒 This request is closed and read-only. Its resolution remains available for reference.</div>
 {% endif %}
 
-<section class="panel">
-    <h2>Timeline & Comments</h2>
-    <div class="timeline">
-        <div class="comment system"><b>System</b><span>{{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}</span><p>Request {{ ticket.display_number }} was created.</p></div>
-        {% for c in comments %}
-        <div class="comment {% if c.is_internal %}internal{% endif %}">
-            <b>{{ users[c.user_id].full_name if c.user_id in users else 'User' }}</b>
-            <span>{{ c.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
-            {% if c.is_internal %}<em>Internal</em>{% endif %}
-            <p>{{ c.body }}</p>
-        </div>
-        {% endfor %}
+<section class="ticket-layout">
+    <div>
+        <section class="panel">
+            <h2>Description</h2>
+            <p class="description">{{ ticket.description }}</p>
+        </section>
+
+        {% if ticket.resolution or ticket.root_cause or ticket.status == 'Closed' %}
+        <section class="panel resolution-panel">
+            <div class="section-heading"><h2>Resolution</h2><span>{{ ticket.resolution_duration }}</span></div>
+            <div class="resolution-grid">
+                <div><label>Solution</label><p>{{ ticket.resolution or 'Not documented.' }}</p></div>
+                <div><label>Root Cause</label><p>{{ ticket.root_cause or 'Not documented.' }}</p></div>
+            </div>
+        </section>
+        {% endif %}
+
+        <section class="panel">
+            <div class="section-heading"><h2>Conversation</h2><span>{{ comments|length }} entries</span></div>
+            <div class="timeline">
+                {% for c in comments %}
+                <div class="comment {% if c.is_internal %}internal{% endif %}">
+                    <div class="comment-head">
+                        <b>{{ users[c.user_id].full_name if c.user_id in users else 'User' }}</b>
+                        <span>{{ c.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                        {% if c.is_internal %}<em>Internal note</em>{% endif %}
+                    </div>
+                    <p>{{ c.body }}</p>
+                </div>
+                {% else %}
+                <div class="empty-state">No replies yet.</div>
+                {% endfor %}
+            </div>
+
+            {% if not read_only or current_user.role == 'admin' %}
+            <form method="post" action="/tickets/{{ ticket.id }}/comment" class="comment-form">
+                <label>Add Reply</label>
+                <textarea name="body" required placeholder="Write an update, question or resolution detail..."></textarea>
+                <div class="comment-actions">
+                    {% if current_user.role in AGENT_ROLES %}
+                    <label class="check"><input type="checkbox" name="is_internal"> Internal note (hidden from requester)</label>
+                    {% endif %}
+                    <button>Add Entry</button>
+                </div>
+            </form>
+            {% endif %}
+        </section>
+
+        <section class="panel">
+            <div class="section-heading"><h2>Activity Timeline</h2><span>{{ events|length }} events</span></div>
+            <div class="activity-list">
+                {% for e in events|reverse %}
+                <div class="activity-item">
+                    <div class="activity-icon">{% if e.event_type == 'closed' %}✓{% elif e.event_type == 'reopened' %}↻{% elif e.event_type == 'assignment' %}👤{% elif e.event_type == 'priority' %}!{% elif e.event_type == 'comment' %}💬{% elif e.event_type == 'internal_note' %}🔒{% else %}•{% endif %}</div>
+                    <div><b>{{ e.message }}</b><span>{{ e.created_at.strftime('%Y-%m-%d %H:%M') }} · {{ users[e.user_id].full_name if e.user_id in users else 'System' }}</span></div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
     </div>
-    <form method="post" action="/tickets/{{ ticket.id }}/comment">
-        <label>Add Comment</label><textarea name="body" required></textarea>
-        {% if current_user.role in ['admin','it_manager','technician'] %}<label class="check"><input type="checkbox" name="is_internal"> Internal note</label>{% endif %}
-        <button>Add Comment</button>
-    </form>
+
+    <aside>
+        <section class="panel sticky-panel">
+            <h2>Request Details</h2>
+            <dl class="detail-list">
+                <div><dt>Status</dt><dd>{{ ticket.status }}</dd></div>
+                <div><dt>Priority</dt><dd>{{ ticket.priority }}</dd></div>
+                <div><dt>Service</dt><dd>{{ ticket.category }}</dd></div>
+                <div><dt>Location</dt><dd>{{ ticket.store or '—' }}</dd></div>
+                <div><dt>Asset</dt><dd>{{ ticket.asset or '—' }}</dd></div>
+                <div><dt>Requester</dt><dd>{{ users[ticket.created_by].full_name if ticket.created_by in users else 'Unknown' }}</dd></div>
+                <div><dt>Assigned Agent</dt><dd>{{ users[ticket.assigned_to].full_name if ticket.assigned_to in users else 'Unassigned' }}</dd></div>
+                <div><dt>Created</dt><dd>{{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}</dd></div>
+                <div><dt>Updated</dt><dd>{{ ticket.updated_at.strftime('%Y-%m-%d %H:%M') }}</dd></div>
+                {% if ticket.closed_at %}<div><dt>Closed</dt><dd>{{ ticket.closed_at.strftime('%Y-%m-%d %H:%M') }}</dd></div>{% endif %}
+            </dl>
+        </section>
+
+        {% if current_user.role in AGENT_ROLES and not read_only %}
+        <section class="panel sticky-panel action-panel">
+            <h2>Update Request</h2>
+            <form method="post" action="/tickets/{{ ticket.id }}/update">
+                <label>Status</label>
+                <select name="status">{% for s in TICKET_STATUSES %}<option {% if ticket.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+                <label>Priority</label>
+                <select name="priority">{% for p in TICKET_PRIORITIES %}<option {% if ticket.priority == p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>
+                {% if current_user.role in ['admin','it_manager'] %}
+                <label>Assigned Agent</label>
+                <select name="assigned_to"><option value="">Unassigned</option>{% for tech in technicians %}<option value="{{ tech.id }}" {% if ticket.assigned_to == tech.id %}selected{% endif %}>{{ tech.full_name }}</option>{% endfor %}</select>
+                {% endif %}
+                <label>Resolution <span class="required-note">required for Closed</span></label>
+                <textarea name="resolution" placeholder="Document the final solution...">{{ ticket.resolution or '' }}</textarea>
+                <label>Root Cause</label>
+                <textarea name="root_cause" placeholder="Document the underlying cause...">{{ ticket.root_cause or '' }}</textarea>
+                <button class="full-button">Save Changes</button>
+            </form>
+        </section>
+        {% endif %}
+
+        {% if ticket.is_closed and current_user.role == 'admin' %}
+        <section class="panel action-panel">
+            <h2>Administrator Action</h2>
+            <p class="muted">Reopening restores the request to Open status.</p>
+            <form method="post" action="/tickets/{{ ticket.id }}/reopen"><button class="ghost full-button">↻ Reopen Request</button></form>
+        </section>
+        {% endif %}
+    </aside>
 </section>
 {% endblock %}

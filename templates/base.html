@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html>
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}SlytherDesk{% endblock %}</title>
     <link rel="stylesheet" href="/static/style.css">
 </head>
@@ -8,30 +10,31 @@
 <div class="shell">
     <aside class="sidebar">
         <div class="brand">🐍 <span>SlytherDesk</span></div>
-        <div class="subbrand">Omega IT Systems</div>
+        <div class="beta-chip">PUBLIC BETA · {{ APP_BUILD }}</div>
+        <div class="subbrand">Enterprise Operations Platform</div>
         <nav>
             <a href="/dashboard">Dashboard</a>
             <a href="/tickets/new">New Ticket</a>
+            <a href="/feedback">💡 Send Feedback</a>
+            <a href="/whats-new">What's New</a>
+            <a href="/about">About</a>
             {% if current_user.role == "admin" %}
             <a href="/admin/users">Users</a>
             <a href="/audit">Audit Log</a>
             {% endif %}
             <a href="/logout">Logout</a>
         </nav>
-        <div class="version">v{{ APP_VERSION }}</div>
+        <div class="version">{{ APP_VERSION }}<br>{{ APP_BUILD }} · Omega IT Systems</div>
     </aside>
     <main class="main">
         <header class="topbar">
-            <div>
-                <strong>{{ current_user.full_name if current_user.is_authenticated else 'Guest' }}</strong>
-                <span>{{ current_user.role if current_user.is_authenticated else '' }}</span>
-            </div>
+            <div><strong>{{ current_user.full_name if current_user.is_authenticated else 'Guest' }}</strong><span>{{ current_user.role if current_user.is_authenticated else '' }}</span></div>
         </header>
-        {% with messages = get_flashed_messages() %}
-            {% if messages %}
-            <div class="alert">{{ messages[0] }}</div>
-            {% endif %}
-        {% endwith %}
+        <div class="beta-banner">
+            <div><strong>🐍 SlytherDesk Public Beta</strong><span>Use it. Push it. If something annoys you, tell us — your feedback shapes the next build.</span></div>
+            <a class="btn beta-action" href="/feedback">Send Feedback</a>
+        </div>
+        {% with messages = get_flashed_messages() %}{% if messages %}<div class="alert">{{ messages[0] }}</div>{% endif %}{% endwith %}
         {% block content %}{% endblock %}
     </main>
 </div>

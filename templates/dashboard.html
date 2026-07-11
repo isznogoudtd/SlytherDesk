@@ -1,39 +1,44 @@
 {% extends "base.html" %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}Workspace{% endblock %}
 {% block content %}
 <section class="hero">
-    <h1>Dashboard</h1>
-    <p>Enterprise operational overview for requests, services, locations and assets.</p>
+    <h1>Workspace</h1>
+    <p>Operational overview of requests, services, locations and assets.</p>
 </section>
 
-<div class="cards">
-    <div class="card"><span>Total Requests</span><b>{{ stats.total }}</b></div>
-    <div class="card"><span>Open</span><b>{{ stats.open }}</b></div>
-    <div class="card"><span>In Progress</span><b>{{ stats.progress }}</b></div>
-    <div class="card danger"><span>Critical</span><b>{{ stats.critical }}</b></div>
-    <div class="card"><span>Closed</span><b>{{ stats.closed }}</b></div>
+<div class="cards cards-six">
+    <a class="card" href="/dashboard"><span>Total Requests</span><b>{{ stats.total }}</b></a>
+    <a class="card" href="/dashboard?status=New"><span>New</span><b>{{ stats.new }}</b></a>
+    <a class="card" href="/dashboard?status=Open"><span>Open</span><b>{{ stats.open }}</b></a>
+    <a class="card" href="/dashboard?status=In+Progress"><span>In Progress</span><b>{{ stats.progress }}</b></a>
+    <a class="card danger" href="/dashboard?priority=Critical"><span>Critical Active</span><b>{{ stats.critical }}</b></a>
+    <a class="card" href="/dashboard?status=Closed"><span>Closed Archive</span><b>{{ stats.closed }}</b></a>
 </div>
 
 <section class="panel">
     <form method="get" class="filters">
-        <input name="q" value="{{ q }}" placeholder="Search number, title, service, location, asset...">
-        <select name="status"><option value="">All Statuses</option>{% for s in ['Open','In Progress','Waiting Customer','Resolved','Closed'] %}<option value="{{ s }}" {% if status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
-        <select name="priority"><option value="">All Priorities</option>{% for p in ['Low','Medium','High','Critical'] %}<option value="{{ p }}" {% if priority==p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>
+        <input name="q" value="{{ q }}" placeholder="Search number, title, solution, service, location, asset...">
+        <select name="status"><option value="">All Statuses</option>{% for s in TICKET_STATUSES %}<option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+        <select name="priority"><option value="">All Priorities</option>{% for p in TICKET_PRIORITIES %}<option value="{{ p }}" {% if priority == p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>
         <button>Filter</button>
     </form>
-    <table>
-        <tr><th>Request</th><th>Title</th><th>Status</th><th>Priority</th><th>Service</th><th>Location</th><th>Asset</th></tr>
-        {% for t in tickets %}
-        <tr>
-            <td><a class="ticket-no" href="/tickets/{{ t.id }}">{{ t.display_number }}</a></td>
-            <td><a href="/tickets/{{ t.id }}">{{ t.title }}</a></td>
-            <td><span class="badge status-{{ t.status|lower|replace(' ', '-') }}">{{ t.status }}</span></td>
-            <td><span class="badge priority priority-{{ t.priority|lower }}">{{ t.priority }}</span></td>
-            <td>{{ t.category }}</td>
-            <td>{{ t.store }}</td>
-            <td>{{ t.asset }}</td>
-        </tr>
-        {% endfor %}
-    </table>
+    <div class="table-wrap">
+        <table>
+            <tr><th>Request</th><th>Title</th><th>Status</th><th>Priority</th><th>Service</th><th>Location</th><th>Updated</th></tr>
+            {% for t in tickets %}
+            <tr class="{% if t.status == 'Closed' %}closed-row{% endif %}">
+                <td><a class="ticket-no" href="/tickets/{{ t.id }}">{{ t.display_number }}</a></td>
+                <td><a href="/tickets/{{ t.id }}">{{ t.title }}</a>{% if t.status == 'Closed' and t.resolution %}<div class="table-sub">{{ t.resolution[:90] }}{% if t.resolution|length > 90 %}…{% endif %}</div>{% endif %}</td>
+                <td><span class="badge status-{{ t.status|lower|replace(' ', '-') }}">{{ t.status }}</span></td>
+                <td><span class="badge priority priority-{{ t.priority|lower }}">{{ t.priority }}</span></td>
+                <td>{{ t.category }}</td>
+                <td>{{ t.store }}</td>
+                <td>{{ t.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="empty-state">No requests match the selected filters.</td></tr>
+            {% endfor %}
+        </table>
+    </div>
 </section>
 {% endblock %}

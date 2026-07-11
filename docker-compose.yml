@@ -3,7 +3,7 @@ services:
     build: .
     restart: unless-stopped
     ports:
-      - "8085:5000"
+      - "8086:5000"
     volumes:
       - ./instance:/app/instance
       - ./uploads:/app/uploads
